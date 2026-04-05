@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отчет по лабораторной работе №4</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px 0;
+        }
+        .container {
+            width: 80%;
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 30px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+        h1, h2 {
+            color: #9370DB;
+            text-align: center;
+        }
+        .intro-text {
+            text-align: center;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+        }
+        .screenshot-description {
+            background-color: #E6E6FA;
+            padding: 15px 25px;
+            margin: 20px auto;
+            border-radius: 8px;
+            border-left: 5px solid #DA70D6;
+            text-align: left;
+        }
+        .screenshot-description h3 {
+            color: #9932CC;
+            margin-top: 0;
+        }
+        p {
+            margin: 10px 0;
+        }
+        .image-wrapper {
+            text-align: center;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .command {
+            background-color: #fbeed5;
+            color: #c0392b;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        hr {
+            border: 0;
+            height: 1px;
+            background: #ddd;
+            margin: 40px 0;
+        }
+        
+        /* Стили для сравнения кода */
+        .code-comparison {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .code-old, .code-new {
+            flex: 1;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            overflow-x: auto;
+        }
+        .code-old {
+            background-color: #ffe6e6;
+            border: 1px solid #ffcccc;
+        }
+        .code-new {
+            background-color: #e6ffe6;
+            border: 1px solid #ccffcc;
+        }
+        .code-old h4 { color: #cc0000; margin-top: 0; }
+        .code-new h4 { color: #008000; margin-top: 0; }
+        pre { margin: 0; font-family: Consolas, monospace; }
+
+        a {
+            color: #9370DB;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Отчет по лабораторной работе №4: Cookies и сессии</h1>
+        <p class="intro-text">В ходе выполнения задания реализована проверка корректного заполнения обязательных полей формы на бэкенде с использованием регулярных выражений. Настроено сохранение ранее введенных пользователем значений в Cookies и их отображение в форме.</p>
+
+        <hr>
+
+        <h2>Пункт 1: Анализ и доработка исходного кода преподавателя</h2>
+        <div class="screenshot-description">
+            <p>В качестве основы был взят шаблон преподавателя. Однако для полного соответствия заданию код был существенно переработан. Ниже представлены основные архитектурные изменения и обоснование, почему они были сделаны.</p>
+        </div>
+
+        <h3>1. Внедрение регулярных выражений (Regex)</h3>
+        <p>В шаблоне преподавателя проверка осуществлялась только на пустоту (функция <code>empty()</code>). Согласно заданию, данные должны валидироваться. Я добавила регулярные выражения для полей ФИО (только буквы и пробелы), телефона (цифры и +) и почты.</p>
+        <div class="code-comparison">
+            <div class="code-old">
+                <h4>Шаблон преподавателя:</h4>
+<pre>&lt;?php
+if (empty($_POST['fio'])) {
+  setcookie('fio_error', '1', time() + 24*60*60);
+  $errors = TRUE;
+}
+?&gt;</pre>
+            </div>
+            <div class="code-new">
+                <h4>Мой доработанный код:</h4>
+<pre>&lt;?php
+if (empty($_POST['fio']) || 
+   !preg_match('/^[a-zA-Zа-яА-ЯёЁ\s]{1,150}$/u', $_POST['fio'])) {
+  setcookie('fio_error', '1', time() + 24*60*60);
+  $errors = TRUE;
+}
+?&gt;</pre>
+            </div>
+        </div>
+
+        <h3>2. Работа с массивами в Cookies (Поле "Языки")</h3>
+        <p>Множественный выбор языков программирования передается на сервер в виде массива. Стандартная функция <code>setcookie()</code> не умеет сохранять массивы напрямую. Поэтому в моем коде массив перед сохранением преобразуется в строку формата JSON с помощью <code>json_encode()</code>, а при выводе декодируется обратно через <code>json_decode()</code>.</p>
+        <div class="code-comparison">
+            <div class="code-old">
+                <h4>Шаблон преподавателя:</h4>
+<pre>&lt;!-- В шаблоне не была предусмотрена 
+обработка массивов для Cookies --&gt;</pre>
+            </div>
+            <div class="code-new">
+                <h4>Мой доработанный код:</h4>
+<pre>&lt;?php
+// Сохранение массива в Cookie:
+setcookie('languages_value', json_encode($_POST['languages']), ...);
+
+// Чтение из Cookie:
+$values['languages'] = empty($_COOKIE['languages_value']) 
+   ? array() 
+   : json_decode($_COOKIE['languages_value'], true);
+?&gt;</pre>
+            </div>
+        </div>
+
+        <h3>3. Защита от XSS-уязвимостей при выводе значений</h3>
+        <p>В шаблоне переменные выводились в HTML-форму напрямую. Я добавила обертку <code>htmlspecialchars()</code> для текстовых полей, чтобы предотвратить выполнение вредоносного кода (XSS), если пользователь введет HTML-теги в поля.</p>
+        <div class="code-comparison">
+            <div class="code-old">
+                <h4>Шаблон преподавателя:</h4>
+<pre>&lt;input name="fio" value="&lt;?php print $values['fio']; ?&gt;" /&gt;</pre>
+            </div>
+            <div class="code-new">
+                <h4>Мой доработанный код:</h4>
+<pre>&lt;input type="text" name="fio" 
+  value="&lt;?php print htmlspecialchars($values['fio']); ?&gt;" /&gt;</pre>
+            </div>
+        </div>
+
+        <hr>
+
+        <h2>Пункт 2: Загрузка файлов на сервер</h2>
+        <div class="screenshot-description">
+            <h3>Скриншот 1: SFTP-клиент FileZilla</h3>
+            <p>Готовые файлы (<code>index.php</code>, <code>form.php</code>, <code>style.css</code>) были успешно загружены в директорию <span class="command">www/Lab_4</span> на учебный сервер КубГУ.</p>
+        </div>
+        <div class="image-wrapper">
+            <img src="1.png" alt="Скриншот 1: Загрузка файлов через FileZilla">
+        </div>
+
+        <hr>
+
+        <h2>Пункт 3: Тестирование работы формы и валидации</h2>
+        
+        <div class="screenshot-description">
+            <h3>Скриншоты 2 и 3: Пустая форма и проверка обязательности полей</h3>
+            <p>На скриншоте 2 представлен исходный вид формы. При попытке отправить пустую форму (скриншот 3) скрипт перехватывает POST-запрос, фиксирует ошибки, сохраняет их в Cookies и делает редирект (GET-запрос). Форма подсвечивает все незаполненные поля красным цветом и выводит соответствующие сообщения.</p>
+        </div>
+        <div class="image-wrapper">
+            <img src="2.png" alt="Скриншот 2: Пустая форма">
+            <img src="3.png" alt="Скриншот 3: Ошибки пустой формы">
+        </div>
+
+        <div class="screenshot-description">
+            <h3>Скриншот 4: Работа регулярных выражений (неверный формат данных)</h3>
+            <p>В форму были введены некорректные данные: цифры в поле "ФИО", буквы в поле "Телефон" и E-mail без домена. Серверная валидация <code>preg_match()</code> успешно отработала, выведя специфические сообщения об ошибках. При этом ошибочные данные сохранились в полях, чтобы пользователю не пришлось вводить их заново.</p>
+        </div>
+        <div class="image-wrapper">
+            <img src="4.png" alt="Скриншот 4: Ошибки регулярных выражений">
+        </div>
+
+        <hr>
+
+        <h2>Пункт 4: Инспектирование файлов Cookie (DevTools)</h2>
+
+        <div class="screenshot-description">
+            <h3>Скриншот 5 и 6: Просмотр Cookies в браузере при наличии ошибок</h3>
+            <p>Для просмотра сохраненных Cookies я открыла панель разработчика (нажатие клавиши <b>F12</b>), перешла во вкладку <b>Application</b> (Приложение) и в левом меню выбрала раздел <b>Storage -> Cookies</b>. На скриншотах видно, как сервер передал браузеру введенные значения (например, <code>fio_value</code>). Для кириллицы используется URL-кодирование (знаки %), а массив языков закодирован в JSON-строку.</p>
+        </div>
+        <div class="image-wrapper">
+            <img src="5.png" alt="Скриншот 5: DevTools и куки с ошибками">
+            <img src="6.png" alt="Скриншот 6: DevTools, частичные ошибки">
+        </div>
+
+        <div class="screenshot-description">
+            <h3>Скриншот 7: Успешная валидация и сохранение в БД</h3>
+            <p>Форма заполнена абсолютно корректно. Ошибок валидации нет. Скрипт успешно сохранил данные в базу данных MySQL (код интеграции с БД был перенесен из Лабораторной №3). Куки с ошибками были удалены, а куки со значениями полей сохранены на 1 год (как того требует задание). Пользователю выводится сообщение в зеленом блоке: «Спасибо, результаты сохранены».</p>
+        </div>
+        <div class="image-wrapper">
+            <img src="7.png" alt="Скриншот 7: Успешное сохранение и просмотр Cookies">
+        </div>
+
+        <hr>
+
+        <div class="screenshot-description">
+            <h3>Ссылка на выполненную работу</h3>
+            <p><a href="http://u82363.kubsu-dev.ru/Lab_4/index.php" target="_blank">http://u82363.kubsu-dev.ru/Lab_4/index.php</a></p>
+        </div>
+
+    </div>
+</body>
+</html>
